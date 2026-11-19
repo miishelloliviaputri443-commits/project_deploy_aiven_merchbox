@@ -23,9 +23,14 @@ h1{font-size:clamp(42px,7vw,80px);line-height:.98;margin:18px 0}.hero p{color:va
 .shop-hero .btn{display:inline-block;margin-top:18px;text-decoration:none}
 .shop-heading,.request-item-heading{align-items:center;display:flex;gap:16px;justify-content:space-between}
 .shop-heading h2{margin-bottom:8px}
-.shop-search{display:grid;gap:8px;margin-bottom:28px;max-width:560px}
+.shop-search{display:grid;gap:8px;margin-bottom:16px;max-width:560px}
 .shop-search label{font-weight:700}
 .shop-search input{border:1px solid #ccc;font:inherit;padding:12px;width:100%}
+.shop-categories{display:grid;gap:10px;margin-bottom:28px}
+.shop-categories-label{font-weight:700}
+.shop-category-list{display:flex;flex-wrap:wrap;gap:8px}
+.shop-category{background:#fff;border:1px solid var(--line);border-radius:20px;cursor:pointer;font:inherit;padding:8px 14px}
+.shop-category.active{background:var(--ink);border-color:var(--ink);color:#fff}
 .maker-products{margin:36px 0}
 .maker-products .product{display:flex;flex-direction:column}
 .maker-products .info{display:flex;flex:1;flex-direction:column}

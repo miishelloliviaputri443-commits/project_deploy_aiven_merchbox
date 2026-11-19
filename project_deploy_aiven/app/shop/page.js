@@ -12,6 +12,7 @@ const money = (value) =>
 export default function ShopPage() {
   const [products, setProducts] = useState([]);
   const [searchQuery, setSearchQuery] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("");
   const [user, setUser] = useState(null);
   const [quantities, setQuantities] = useState({});
   const [cart, setCart] = useState([]);
@@ -235,11 +236,14 @@ export default function ShopPage() {
     0,
   );
   const normalizedSearch = searchQuery.trim().toLowerCase();
-  const filteredProducts = products.filter((product) =>
-    [product.name, product.category, product.description]
+  const filteredProducts = products.filter((product) => {
+    const matchesCategory =
+      !selectedCategory || product.category === selectedCategory;
+    const matchesSearch = [product.name, product.category, product.description]
       .filter(Boolean)
-      .some((value) => value.toLowerCase().includes(normalizedSearch)),
-  );
+      .some((value) => value.toLowerCase().includes(normalizedSearch));
+    return matchesCategory && matchesSearch;
+  });
 
   async function sendRequest(event) {
     event.preventDefault();
@@ -354,13 +358,29 @@ export default function ShopPage() {
             onChange={(event) => setSearchQuery(event.target.value)}
           />
         </div>
+        <div className="shop-categories" aria-label="Filter kategori produk">
+          <span className="shop-categories-label">Kategori</span>
+          <div className="shop-category-list">
+            {["", "Pin", "Gantungan Kunci"].map((category) => (
+              <button
+                aria-pressed={selectedCategory === category}
+                className={`shop-category${selectedCategory === category ? " active" : ""}`}
+                key={category || "all"}
+                onClick={() => setSelectedCategory(category)}
+                type="button"
+              >
+                {category || "Semua"}
+              </button>
+            ))}
+          </div>
+        </div>
         <div className="shop-heading">
           <div>
             <h2>Produk tersedia</h2>
             <p className="muted">Pesanan akan menunggu konfirmasi admin</p>
           </div>
           <span className="muted">
-            {normalizedSearch
+            {normalizedSearch || selectedCategory
               ? `${filteredProducts.length} dari ${products.length} produk`
               : `${products.length} produk`}
           </span>
@@ -445,7 +465,9 @@ export default function ShopPage() {
             })}
           </div>
         ) : products.length ? (
-          <p className="empty-state">Tidak ada barang yang cocok dengan pencarian</p>
+          <p className="empty-state">
+            Tidak ada barang yang cocok dengan pencarian atau kategori
+          </p>
         ) : (
           <p className="empty-state">Belum ada produk yang dipublikasikan</p>
         )}
