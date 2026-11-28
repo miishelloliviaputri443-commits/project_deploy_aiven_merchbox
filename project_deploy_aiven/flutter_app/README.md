@@ -1,17 +1,24 @@
-# flutter_app
+# MerchBox Flutter App
 
-A new Flutter project.
+Aplikasi mobile MerchBox menggunakan API Next.js yang sama dengan versi website.
+Banner katalog memakai `assets/merchbox-hero.jpg`, salinan dari banner website `public/merchbox-hero.jpg`. Gambar produk dimuat dari URL yang diberikan API (Cloudinary).
 
-## Getting Started
+## Menjalankan aplikasi
 
-This project is a starting point for a Flutter application.
+Pastikan terminal berada di folder `flutter_app`:
 
-A few resources to get you started if this is your first Flutter project:
+```powershell
+cd project_deploy_aiven\flutter_app
+flutter pub get
+flutter run -d chrome
+```
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+Di Windows, jangan jalankan `flutter run -d chrome` dari folder luar `project_deploy_aiven`, dan jangan jalankan dari folder `flutter_app` lama. Untuk Android Emulator, URL API default adalah `http://10.0.2.2:3000`. Flutter Web memakai port API 3000 pada host yang sama, sehingga sesi berbagi cookie dengan website saat keduanya dibuka melalui `localhost` atau `127.0.0.1`.
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+Atur URL untuk iOS Simulator, perangkat fisik, atau deployment:
+
+```sh
+flutter run --dart-define=API_BASE_URL=https://alamat-website-anda
+```
+
+Server lokal harus dapat dijangkau dari perangkat. Untuk Android Emulator gunakan `10.0.2.2`; untuk ponsel fisik gunakan IP komputer di jaringan lokal. Gunakan HTTPS untuk server produksi.

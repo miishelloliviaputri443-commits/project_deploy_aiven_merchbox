@@ -35,7 +35,7 @@ h1{font-size:clamp(42px,7vw,80px);line-height:.98;margin:18px 0}.hero p{color:va
 .maker-products .product{display:flex;flex-direction:column}
 .maker-products .info{display:flex;flex:1;flex-direction:column}
 .maker-products .desc{margin:6px 0 26px}
-.maker-products .price-row{margin-top:32px}
+.maker-products .price-row{margin-top:22px}
 .maker-actions{display:flex;gap:10px}
 .maker-products .maker-actions{margin-top:auto;padding-top:10px}
 .maker-actions .btn{border-radius:6px;min-width:88px}

@@ -1,11 +1,11 @@
 {
-    "name": "MerchBox",
-    "short_name": "MerchBox",
+    "name": "flutter_app",
+    "short_name": "flutter_app",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#FFFDF9",
-    "theme_color": "#EE6C4D",
-    "description": "Merchandise pilihan dari MerchBox.",
+    "background_color": "#0175C2",
+    "theme_color": "#0175C2",
+    "description": "A new Flutter project.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
