@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import getPool from "@/lib/db";
 
 const SESSION_COOKIE = "merchbox_session";
@@ -26,6 +26,7 @@ export async function createSession(userId) {
     .createHmac("sha256", SESSION_SECRET)
     .update(payload)
     .digest("hex");
+  const token = `${payload}.${signature}`;
   cookies().set(SESSION_COOKIE, `${payload}.${signature}`, {
     httpOnly: true,
     sameSite: "lax",
@@ -33,10 +34,13 @@ export async function createSession(userId) {
     maxAge: SESSION_DAYS * 86400,
     path: "/",
   });
+  return token;
 }
 
 export async function getCurrentUser() {
-  const value = cookies().get(SESSION_COOKIE)?.value;
+  const authorization = headers().get("authorization") || "";
+  const bearerToken = /^Bearer\s+(.+)$/i.exec(authorization)?.[1];
+  const value = bearerToken || cookies().get(SESSION_COOKIE)?.value;
   if (!value) return null;
   const [userId, expiresAt, signature] = value.split(".");
   if (!userId || !expiresAt || !signature || Number(expiresAt) < Math.floor(Date.now() / 1000)) {
@@ -55,10 +59,7 @@ export async function getCurrentUser() {
   const user = rows[0];
   if (!user) return null;
 
-  const configuredAdminEmail = normalizeEmail(process.env.ADMIN_EMAIL);
-  return configuredAdminEmail && normalizeEmail(user.email) === configuredAdminEmail
-    ? { ...user, role: "admin" }
-    : user;
+  return user;
 }
 
 export async function clearSession() {

@@ -283,7 +283,7 @@ class _ShopScreenState extends State<ShopScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Konfirmasi pembelian'),
+        title: const Text('Konfirmasi Pembelian'),
         content: Text('Pesan ${product['name']} sebanyak $quantity?'),
         actions: [
           TextButton(
@@ -520,7 +520,25 @@ class _ShopScreenState extends State<ShopScreen> {
                 : 'Tidak ada produk yang cocok dengan pencarianmu.',
           )
         else
-          ...products.map(_productCard),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final columns = _productColumnCount(constraints.maxWidth);
+              const spacing = 14.0;
+              final cardWidth =
+                  (constraints.maxWidth - spacing * (columns - 1)) / columns;
+              return Wrap(
+                spacing: spacing,
+                children: products
+                    .map(
+                      (product) => SizedBox(
+                        width: cardWidth,
+                        child: _productCard(product),
+                      ),
+                    )
+                    .toList(),
+              );
+            },
+          ),
         if (_user != null && _user?['role'] != 'admin') ...[
           const SizedBox(height: 8),
           OutlinedButton.icon(
@@ -622,9 +640,9 @@ class _ShopScreenState extends State<ShopScreen> {
                   begin: Alignment.centerLeft,
                   end: Alignment.centerRight,
                   colors: [
-                    Color(0xD9000000),
-                    Color(0x96000000),
-                    Color(0x18000000),
+                    Color.fromARGB(197, 0, 0, 0),
+                    Color.fromARGB(93, 0, 0, 0),
+                    Color.fromARGB(23, 0, 0, 0),
                   ],
                   stops: [0, 0.62, 1],
                 ),
@@ -647,7 +665,7 @@ class _ShopScreenState extends State<ShopScreen> {
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    'Temukan barang\\nfavoritmu.',
+                    'Temukan barang favoritmu.',
                     style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                       color: Colors.white,
                       fontWeight: FontWeight.w800,
@@ -1182,8 +1200,8 @@ class _MakerScreenState extends State<MakerScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
-        title: const Text('Hapus permintaan'),
-        content: const Text('Hapus notifikasi permintaan ini?'),
+        title: const Text('Hapus Permintaan'),
+        content: const Text('Hapus Notifikasi permintaan ini?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -1431,7 +1449,10 @@ class _MakerScreenState extends State<MakerScreen> {
             onPressed: () async {
               await widget.api.logout();
               if (!context.mounted) return;
-              Navigator.pop(context);
+              Navigator.of(context).pushAndRemoveUntil(
+                MaterialPageRoute<void>(builder: (_) => const ShopScreen()),
+                (route) => false,
+              );
             },
             icon: const Icon(Icons.logout),
           ),
@@ -1619,7 +1640,28 @@ class _MakerScreenState extends State<MakerScreen> {
                       ),
                     )
                   else
-                    ..._products.map(_makerProductCard),
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        final columns = _productColumnCount(
+                          constraints.maxWidth,
+                        );
+                        const spacing = 14.0;
+                        final cardWidth =
+                            (constraints.maxWidth - spacing * (columns - 1)) /
+                            columns;
+                        return Wrap(
+                          spacing: spacing,
+                          children: _products
+                              .map(
+                                (product) => SizedBox(
+                                  width: cardWidth,
+                                  child: _makerProductCard(product),
+                                ),
+                              )
+                              .toList(),
+                        );
+                      },
+                    ),
                 ],
               ),
             ),
@@ -1843,6 +1885,12 @@ class _Brand extends StatelessWidget {
 int _int(Object? value) {
   if (value is num) return value.toInt();
   return int.tryParse(value?.toString() ?? '') ?? 0;
+}
+
+int _productColumnCount(double width) {
+  if (width >= 740) return 3;
+  if (width >= 480) return 2;
+  return 1;
 }
 
 String _money(int value) {

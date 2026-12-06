@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import getPool from "@/lib/db";
-import { createSession, hashPassword, normalizeEmail } from "@/lib/auth";
+import {
+  createSession,
+  hashPassword,
+  normalizeEmail,
+} from "@/lib/auth";
 
 export const runtime = "nodejs";
 
@@ -20,8 +24,21 @@ export async function POST(request) {
       "INSERT INTO users(name,email,password_hash) VALUES(?,?,?)",
       [name, email, hashPassword(password)],
     );
-    await createSession(result.insertId);
-    return NextResponse.json({ success: true, message: "Registrasi berhasil." }, { status: 201 });
+    const token = await createSession(result.insertId);
+    return NextResponse.json(
+      {
+        success: true,
+        message: "Registrasi berhasil.",
+        data: {
+          id: result.insertId,
+          name,
+          email,
+          role: "customer",
+          token,
+        },
+      },
+      { status: 201 },
+    );
   } catch (error) {
     if (error instanceof SyntaxError) {
       return NextResponse.json({ success: false, message: "JSON tidak valid." }, { status: 400 });

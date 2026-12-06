@@ -11,11 +11,12 @@ CRUD produk: GET/POST /api/products dan GET/PUT/DELETE /api/products/:id.
 Database produk mendukung kategori `Gantungan Kunci` dan `Pin`. Form dan API memvalidasi agar hanya dua kategori ini yang dapat digunakan.
 Edit produk disimpan langsung ke MySQL Aiven melalui endpoint `PUT /api/products/:id`, sehingga tetap tersimpan setelah server direstart. Menjalankan ulang schema tidak menimpa data produk yang sudah ada.
 Autentikasi pengguna tersedia melalui POST `/api/auth/register`, POST `/api/auth/login`, POST `/api/auth/logout`, dan GET `/api/auth/me`. Password disimpan sebagai hash, sedangkan login disimpan dalam cookie bertanda tangan menggunakan `AUTH_SECRET`.
+Endpoint register dan login juga mengembalikan token Bearer bertanda tangan di `data.token` untuk pengujian API di Postman. Gunakan tab **Authorization → Bearer Token** dan tempel token tersebut; token berlaku 7 hari. Role selalu diperiksa dari database, sehingga token pengguna tidak dapat dipakai untuk operasi admin. Browser tetap menggunakan cookie sesi HttpOnly secara otomatis.
 
 ## Toko dan permintaan pengguna
 
 - Jalankan ulang `schema.sql` untuk menambahkan status publikasi, tabel pesanan, reservasi keranjang, dan kotak masuk permintaan.
-- Atur `ADMIN_EMAIL` di `.env.local` ke email akun pengelola, lalu restart aplikasi. Email tersebut otomatis mendapat akses admin walaupun kolom `role` masih `customer`. Sebagai alternatif, promosikan akun langsung di MySQL dengan `UPDATE users SET role='admin' WHERE email='email-pengelola-anda';`. Jangan jadikan pendaftaran publik sebagai cara memberikan akses admin.
+- Promosikan akun pengelola secara eksplisit di MySQL dengan `UPDATE users SET role='admin' WHERE email='email-pengelola-anda';`. Pendaftaran publik selalu membuat role `customer`; `ADMIN_EMAIL` hanya dipakai untuk email notifikasi dan tidak memberikan hak admin. Jangan jadikan pendaftaran publik sebagai cara memberikan akses admin.
 - Jika `ADMIN_EMAIL` diatur, form permintaan juga membuka aplikasi email pengguna dengan pesan yang sudah disiapkan.
 - Pengunjung dapat melihat barang tayang dengan stok; pengguna login dapat membuat pesanan yang menahan stok dan berstatus menunggu konfirmasi admin.
 - Stok produk langsung dikurangi di database saat barang masuk keranjang dan dikembalikan saat barang dikeluarkan atau pengguna logout. Reservasi otomatis kedaluwarsa setelah dua jam; stok yang kedaluwarsa dilepas saat katalog/keranjang dimuat.
