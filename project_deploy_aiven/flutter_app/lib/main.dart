@@ -155,57 +155,24 @@ class _ShopScreenState extends State<ShopScreen> {
       await _openAuth();
       return;
     }
-    await showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      builder: (context) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 8, 24, 28),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                _user?['name'] as String? ?? 'Akun MerchBox',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              const SizedBox(height: 4),
-              Text(
-                _user?['email'] as String? ?? '',
-                style: const TextStyle(color: Colors.black54),
-              ),
-              if (_user?['role'] == 'admin') ...[
-                const SizedBox(height: 12),
-                FilledButton.icon(
-                  onPressed: () {
-                    Navigator.pop(context);
-                    Navigator.of(this.context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => MakerScreen(api: _api),
-                      ),
-                    );
-                  },
-                  icon: const Icon(Icons.dashboard_outlined),
-                  label: const Text('Buka panel maker'),
-                ),
-              ],
-              const SizedBox(height: 20),
-              OutlinedButton.icon(
-                onPressed: () async {
-                  Navigator.pop(context);
-                  await _logout();
-                },
-                icon: const Icon(Icons.logout),
-                label: const Text('Keluar'),
-              ),
-            ],
-          ),
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => AccountScreen(
+          user: _user!,
+          onLogout: _logout,
+          onOpenMaker: _user?['role'] == 'admin'
+              ? () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => MakerScreen(api: _api),
+                  ),
+                )
+              : null,
         ),
       ),
     );
   }
 
-  Future<void> _logout() async {
+  Future<String?> _logout() async {
     setState(() {
       _busy = true;
       _error = '';
@@ -220,8 +187,11 @@ class _ShopScreenState extends State<ShopScreen> {
           _notice = 'Kamu sudah keluar.';
         });
       }
+      return null;
     } catch (error) {
-      if (mounted) setState(() => _error = _errorMessage(error));
+      final message = _errorMessage(error);
+      if (mounted) setState(() => _error = message);
+      return message;
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -328,7 +298,7 @@ class _ShopScreenState extends State<ShopScreen> {
       _notice = '';
     });
     try {
-      final result = await _api.createOrder(
+      await _api.createOrder(
         items: _cart
             .map(
               (item) => {
@@ -339,11 +309,6 @@ class _ShopScreenState extends State<ShopScreen> {
             .toList(),
       );
       await _load();
-      if (mounted) {
-        setState(
-          () => _notice = result['message'] as String? ?? 'Pesanan dibuat.',
-        );
-      }
     } catch (error) {
       if (mounted) setState(() => _error = _errorMessage(error));
     } finally {
@@ -1017,6 +982,233 @@ class _ShopScreenState extends State<ShopScreen> {
   );
 }
 
+class AccountScreen extends StatefulWidget {
+  const AccountScreen({
+    super.key,
+    required this.user,
+    required this.onLogout,
+    this.onOpenMaker,
+    this.notifications,
+    this.loadNotifications,
+  });
+
+  final Map<String, dynamic> user;
+  final Future<String?> Function() onLogout;
+  final VoidCallback? onOpenMaker;
+  final List<Map<String, dynamic>>? notifications;
+  final Future<List<Map<String, dynamic>>> Function()? loadNotifications;
+
+  @override
+  State<AccountScreen> createState() => _AccountScreenState();
+}
+
+class _AccountScreenState extends State<AccountScreen> {
+  bool _loggingOut = false;
+  bool _loadingNotifications = false;
+  String _error = '';
+  String _notificationError = '';
+  late List<Map<String, dynamic>> _notifications;
+
+  @override
+  void initState() {
+    super.initState();
+    _notifications = widget.notifications ?? [];
+  }
+
+  Future<void> _logout() async {
+    setState(() {
+      _loggingOut = true;
+      _error = '';
+    });
+    final error = await widget.onLogout();
+    if (!mounted) return;
+    if (error == null) {
+      Navigator.of(context).pop();
+      return;
+    }
+    setState(() {
+      _loggingOut = false;
+      _error = error;
+    });
+  }
+
+  Future<void> _refreshNotifications() async {
+    final loadNotifications = widget.loadNotifications;
+    if (loadNotifications == null) return;
+    setState(() {
+      _loadingNotifications = true;
+      _notificationError = '';
+    });
+    try {
+      final notifications = await loadNotifications();
+      if (mounted) setState(() => _notifications = notifications);
+    } catch (error) {
+      if (mounted) {
+        setState(
+          () => _notificationError = error is ApiException
+              ? error.message
+              : 'Notifikasi tidak dapat dimuat. Coba lagi.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _loadingNotifications = false);
+    }
+  }
+
+  Widget _accountDetail(String label, String? value, IconData icon) {
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: Icon(icon, color: _orange),
+      title: Text(label, style: const TextStyle(color: Colors.black54)),
+      subtitle: Text(
+        value == null || value.trim().isEmpty ? 'Belum diisi' : value,
+        style: const TextStyle(
+          color: _ink,
+          fontWeight: FontWeight.w700,
+          fontSize: 16,
+        ),
+      ),
+    );
+  }
+
+  Widget _adminNotifications() {
+    final unreadCount = _notifications.where((request) {
+      return request['isRead'] != true && request['isRead'] != 1;
+    }).length;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 24),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Notifikasi admin',
+                style: Theme.of(context).textTheme.titleLarge
+                    ?.copyWith(fontWeight: FontWeight.w800),
+              ),
+            ),
+            if (unreadCount > 0) Badge(label: Text('$unreadCount')),
+          ],
+        ),
+        const SizedBox(height: 8),
+        if (_notificationError.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+              _notificationError,
+              style: const TextStyle(color: Colors.red),
+            ),
+          ),
+        if (_loadingNotifications && _notifications.isEmpty)
+          const Center(child: CircularProgressIndicator())
+        else if (_notifications.isEmpty)
+          const Card(
+            child: Padding(
+              padding: EdgeInsets.all(16),
+              child: Text('Belum ada notifikasi permintaan barang.'),
+            ),
+          )
+        else
+          ..._notifications.map((request) {
+            final isRead = request['isRead'] == true || request['isRead'] == 1;
+            return Card(
+              margin: const EdgeInsets.only(bottom: 10),
+              color: isRead ? Colors.white : const Color(0xFFFFF5E2),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      request['productName'] as String? ?? 'Permintaan barang',
+                      style: const TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${request['name'] ?? 'Pengguna'} · ${request['email'] ?? ''}',
+                      style: const TextStyle(color: Colors.black54),
+                    ),
+                    if ((request['message'] as String? ?? '').isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Text(request['message'] as String),
+                    ],
+                    if (!isRead) ...[
+                      const SizedBox(height: 8),
+                      const Text(
+                        'Belum dibaca',
+                        style: TextStyle(
+                          color: _orange,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            );
+          }),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Informasi akun')),
+      body: SafeArea(
+        child: RefreshIndicator(
+          onRefresh: _refreshNotifications,
+          child: ListView(
+            padding: const EdgeInsets.all(20),
+            children: [
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Column(
+                    children: [
+                      _accountDetail(
+                        'Nama pengguna',
+                        widget.user['name'] as String?,
+                        Icons.person_outline,
+                      ),
+                      const Divider(height: 1),
+                      _accountDetail(
+                        'Email',
+                        widget.user['email'] as String?,
+                        Icons.email_outlined,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              if (_error.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Text(_error, style: const TextStyle(color: Colors.red)),
+              ],
+              if (widget.notifications != null) _adminNotifications(),
+              if (widget.onOpenMaker != null) ...[
+                const SizedBox(height: 16),
+                FilledButton.icon(
+                  onPressed: widget.onOpenMaker,
+                  icon: const Icon(Icons.dashboard_outlined),
+                  label: const Text('Buka panel maker'),
+                ),
+              ],
+              const SizedBox(height: 16),
+              OutlinedButton.icon(
+                onPressed: _loggingOut ? null : _logout,
+                icon: const Icon(Icons.logout),
+                label: Text(_loggingOut ? 'Memproses...' : 'Keluar'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class MakerScreen extends StatefulWidget {
   const MakerScreen({super.key, required this.api});
   final MerchApi api;
@@ -1082,6 +1274,48 @@ class _MakerScreenState extends State<MakerScreen> {
       if (mounted) setState(() => _error = _errorMessage(error));
     } finally {
       if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _openAccount() async {
+    try {
+      final user = await widget.api.currentUser();
+      final notifications = await widget.api.requests();
+      if (!mounted) return;
+      if (user == null) {
+        setState(
+          () => _error = 'Sesi akun tidak ditemukan. Silakan login kembali.',
+        );
+        return;
+      }
+      setState(() => _requests = notifications);
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          builder: (_) => AccountScreen(
+            user: user,
+            notifications: notifications,
+            loadNotifications: widget.api.requests,
+            onLogout: _logoutFromAccount,
+          ),
+        ),
+      );
+    } catch (error) {
+      if (mounted) setState(() => _error = _errorMessage(error));
+    }
+  }
+
+  Future<String?> _logoutFromAccount() async {
+    try {
+      await widget.api.logout();
+      if (mounted) {
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute<void>(builder: (_) => const ShopScreen()),
+          (route) => false,
+        );
+      }
+      return null;
+    } catch (error) {
+      return _errorMessage(error);
     }
   }
 
@@ -1443,6 +1677,11 @@ class _MakerScreenState extends State<MakerScreen> {
               label: Text('$unread'),
               child: const Icon(Icons.notifications_outlined),
             ),
+          ),
+          IconButton(
+            tooltip: 'Informasi akun',
+            onPressed: _openAccount,
+            icon: const Icon(Icons.account_circle_outlined),
           ),
           IconButton(
             tooltip: 'Logout',
