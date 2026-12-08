@@ -68,6 +68,51 @@ class MerchBoxApp extends StatelessWidget {
   }
 }
 
+class _RequestDialog extends StatefulWidget {
+  const _RequestDialog();
+
+  @override
+  State<_RequestDialog> createState() => _RequestDialogState();
+}
+
+class _RequestDialogState extends State<_RequestDialog> {
+  final TextEditingController _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Request barang'),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        minLines: 3,
+        maxLines: 6,
+        maxLength: 3000,
+        decoration: const InputDecoration(
+          hintText: 'Tulis barang atau permintaanmu...',
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Batal'),
+        ),
+        FilledButton(
+          onPressed: () =>
+              Navigator.pop(context, _controller.text.trim()),
+          child: const Text('Kirim'),
+        ),
+      ],
+    );
+  }
+}
+
 class ShopScreen extends StatefulWidget {
   const ShopScreen({super.key});
 
@@ -317,34 +362,10 @@ class _ShopScreenState extends State<ShopScreen> {
   }
 
   Future<void> _requestProduct() async {
-    final controller = TextEditingController();
     final message = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Request barang'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          minLines: 3,
-          maxLines: 6,
-          maxLength: 3000,
-          decoration: const InputDecoration(
-            hintText: 'Tulis barang atau permintaanmu...',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Batal'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, controller.text.trim()),
-            child: const Text('Kirim'),
-          ),
-        ],
-      ),
+      builder: (context) => const _RequestDialog(),
     );
-    controller.dispose();
     if (message == null || message.isEmpty) return;
     try {
       await _api.sendRequest(message);
