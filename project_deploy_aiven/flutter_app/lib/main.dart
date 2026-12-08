@@ -104,8 +104,7 @@ class _RequestDialogState extends State<_RequestDialog> {
           child: const Text('Batal'),
         ),
         FilledButton(
-          onPressed: () =>
-              Navigator.pop(context, _controller.text.trim()),
+          onPressed: () => Navigator.pop(context, _controller.text.trim()),
           child: const Text('Kirim'),
         ),
       ],
@@ -343,7 +342,7 @@ class _ShopScreenState extends State<ShopScreen> {
       _notice = '';
     });
     try {
-      await _api.createOrder(
+      final result = await _api.createOrder(
         items: _cart
             .map(
               (item) => {
@@ -354,6 +353,13 @@ class _ShopScreenState extends State<ShopScreen> {
             .toList(),
       );
       await _load();
+      if (mounted) {
+        setState(
+          () => _notice =
+              result['message'] as String? ??
+              'Pesanan berhasil dibuat. Terimakasih telah membeli produk kami.',
+        );
+      }
     } catch (error) {
       if (mounted) setState(() => _error = _errorMessage(error));
     } finally {
