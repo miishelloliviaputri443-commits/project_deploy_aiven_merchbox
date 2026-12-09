@@ -1873,7 +1873,7 @@ class _MakerScreenState extends State<MakerScreen> {
                     children: [
                       Expanded(
                         child: Text(
-                          'Data merchandise',
+                          'Data Merchandise',
                           style: Theme.of(context).textTheme.titleLarge
                               ?.copyWith(
                                 fontWeight: FontWeight.w800,
@@ -2125,25 +2125,42 @@ class _Brand extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return RichText(
-      text: const TextSpan(
-        style: TextStyle(
-          color: _ink,
-          fontSize: 20,
-          fontWeight: FontWeight.w900,
-          letterSpacing: -0.5,
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        RichText(
+          text: const TextSpan(
+            style: TextStyle(
+              color: _ink,
+              fontSize: 20,
+              fontWeight: FontWeight.w900,
+              letterSpacing: -0.5,
+            ),
+            children: [
+              TextSpan(
+                text: 'MERCH',
+                style: TextStyle(
+                  color: _ink,
+                  fontStyle: FontStyle.italic,
+                ),
+              ),
+              TextSpan(
+                text: 'BOX',
+                style: TextStyle(
+                  color: _orange,
+                  fontStyle: FontStyle.italic,
+                ),
+              ),
+            ],
+          ),
         ),
-        children: [
-          TextSpan(
-            text: 'MERCH',
-            style: TextStyle(color: _ink),
-          ),
-          TextSpan(
-            text: 'BOX',
-            style: TextStyle(color: _orange),
-          ),
-        ],
-      ),
+        const SizedBox(width: 6),
+        const Icon(
+          Icons.shopping_bag_outlined,
+          size: 22,
+          color: _orange,
+        ),
+      ],
     );
   }
 }
