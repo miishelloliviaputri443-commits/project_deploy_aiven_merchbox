@@ -2139,27 +2139,17 @@ class _Brand extends StatelessWidget {
             children: [
               TextSpan(
                 text: 'MERCH',
-                style: TextStyle(
-                  color: _ink,
-                  fontStyle: FontStyle.italic,
-                ),
+                style: TextStyle(color: _ink, fontStyle: FontStyle.italic),
               ),
               TextSpan(
                 text: 'BOX',
-                style: TextStyle(
-                  color: _orange,
-                  fontStyle: FontStyle.italic,
-                ),
+                style: TextStyle(color: _orange, fontStyle: FontStyle.italic),
               ),
             ],
           ),
         ),
         const SizedBox(width: 6),
-        const Icon(
-          Icons.shopping_bag_outlined,
-          size: 22,
-          color: _orange,
-        ),
+        const Icon(Icons.shopping_bag_outlined, size: 22, color: _orange),
       ],
     );
   }
